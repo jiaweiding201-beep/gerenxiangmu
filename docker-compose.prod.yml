@@ -1,0 +1,51 @@
+# 云服务器一键部署编排文件（专为 2核2G 内存优化，不占旧项目 80/8500 端口，不暴露数据库到公网）
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: kitchen-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: Kitchen_Prod_2026
+      MYSQL_DATABASE: kitchen_db
+      TZ: Asia/Shanghai
+    volumes:
+      - kitchen_mysql_data:/var/lib/mysql
+    command: >-
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --innodb-buffer-pool-size=128M
+      --performance-schema=OFF
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: kitchen-redis
+    restart: unless-stopped
+    command: redis-server --maxmemory 64mb --maxmemory-policy allkeys-lru
+    volumes:
+      - kitchen_redis_data:/data
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kitchen-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./config.prod.yaml:/app/config.yaml:ro
+      - ./uploads:/app/uploads
+
+volumes:
+  kitchen_mysql_data:
+  kitchen_redis_data:

@@ -1,0 +1,23 @@
+# 云服务器生产环境专用配置（上传到宝塔后，建议在线把密码和 jwt_secret 改成你自己的）
+server:
+  port: "8080"
+
+mysql:
+  host: "mysql"               # Docker 内部直接填服务名 mysql，不要改
+  port: "3306"                # 容器内部固定 3306，不要改
+  user: "root"
+  password: "Kitchen_Prod_2026" # 需和 docker-compose.prod.yml 里的 MYSQL_ROOT_PASSWORD 一致
+  dbname: "kitchen_db"
+
+redis:
+  addr: "redis:6379"          # Docker 内部直接填服务名 redis:6379，不要改
+  password: ""
+  db: 0
+
+auth:
+  jwt_secret: "change-this-to-your-own-secret-key-2026" # 上线建议随便改成一串复杂字符
+  expire_hours: 168
+  invite_code: "xiangxiang666" # 注册邀请码（只告诉你和家人朋友）
+
+upload:
+  dir: "./uploads"
