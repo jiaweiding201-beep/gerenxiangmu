@@ -1,0 +1,23 @@
+# 项目配置文件（本地开发和云服务器部署只需改这里）
+server:
+  port: "8080"                # 后端启动端口，浏览器访问 http://localhost:8080
+
+mysql:
+  host: "127.0.0.1"           # 数据库地址（本地 Docker 填 127.0.0.1）
+  port: "3307"                # MySQL 端口（已改为 3307）
+  user: "root"                # 用户名
+  password: "root123456"      # 密码（需和 Docker 里的 MYSQL_ROOT_PASSWORD 一致）
+  dbname: "kitchen_db"        # 数据库名
+
+redis:
+  addr: "127.0.0.1:6379"      # Redis 地址
+  password: ""                # Redis 密码（本地默认无密码留空）
+  db: 0                       # 使用 0 号库
+
+auth:
+  jwt_secret: "my-super-secret-kitchen-key-2026" # JWT 签名密钥（上线时建议改复杂一点）
+  expire_hours: 168           # 登录有效期：168 小时（7 天）
+  invite_code: "xiangxiang666" # 注册邀请码（防陌生人随便注册，空字符串表示不校验）
+
+upload:
+  dir: "./uploads"            # 用户上传的菜品图片保存目录
