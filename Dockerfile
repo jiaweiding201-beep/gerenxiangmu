@@ -1,4 +1,4 @@
-# 云服务器部署用 Dockerfile（在 1Panel / 宝塔面板的 Docker 界面直接构建）
+# 云服务器部署用 Dockerfile（极简版：不需要 apk 联网装包，秒速构建）
 FROM golang:alpine AS builder
 WORKDIR /app
 ENV GOPROXY=https://goproxy.cn,direct
@@ -10,7 +10,6 @@ RUN CGO_ENABLED=0 GOOS=linux go build -o kitchen-server ./cmd/api
 
 FROM alpine:latest
 WORKDIR /app
-RUN apk add --no-cache tzdata ca-certificates
 ENV TZ=Asia/Shanghai
 COPY --from=builder /app/kitchen-server .
 COPY config.yaml .

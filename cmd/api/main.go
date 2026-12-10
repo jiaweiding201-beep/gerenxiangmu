@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"os"
+	_ "time/tzdata"
 
 	"gerenxiangmu/internal/config"
 	"gerenxiangmu/internal/server"

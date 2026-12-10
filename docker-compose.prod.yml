@@ -31,8 +31,9 @@ services:
 
   app:
     build:
-      context: .
+      context: /opt/kitchen
       dockerfile: Dockerfile
+      network: host
     container_name: kitchen-app
     restart: unless-stopped
     depends_on:
@@ -43,8 +44,8 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - ./config.prod.yaml:/app/config.yaml:ro
-      - ./uploads:/app/uploads
+      - /opt/kitchen/config.prod.yaml:/app/config.yaml:ro
+      - /opt/kitchen/uploads:/app/uploads
 
 volumes:
   kitchen_mysql_data:
