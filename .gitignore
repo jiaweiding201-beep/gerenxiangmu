@@ -26,6 +26,10 @@ uploads/*
 # 多 Agent AI Code Review 本地运行态输出（若希望归档某次正式审查报告，请手动 force add）
 .reviews/
 
+# Python 字节码缓存（运行 post_review_comments.py / py_compile 时自动生成，不应入库）
+__pycache__/
+*.pyc
+
 # 日志与临时文件
 *.log
 *.tmp
