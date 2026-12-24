@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "启动香香小厨房后端",
+      "name": "启动香香小厨房 V1-V5 完整版",
       "type": "go",
       "request": "launch",
       "mode": "auto",

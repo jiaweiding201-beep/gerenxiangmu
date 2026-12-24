@@ -1,0 +1,58 @@
+# ==============================================================================
+# GitLab CI — AI Harness 违规门禁 + MR 行级评论发布模板
+# 配合 GitLab Settings -> Merge requests 开启：
+#   1. Pipelines must succeed
+#   2. All threads must be resolved
+#   3. Merge request approvals -> Require approval from code owners
+#   4. Reset approvals when new commits are pushed
+# ==============================================================================
+
+stages:
+  - verify
+  - policy
+  - comment
+
+variables:
+  GO_IMAGE: "golang:1.27" # 与 go.mod 主版本对齐
+
+go_verify:
+  stage: verify
+  image: $GO_IMAGE
+  script:
+    - go vet ./...
+    - go test -race ./...
+    - go build -o /tmp/kitchen-server ./cmd/api
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+policy_gate:
+  stage: policy
+  image: python:3.12-slim
+  script:
+    - chmod +x scripts/check-policy.sh
+    - |
+      REVIEW_FILE=""
+      if [ -f ".ci/review-comments.json" ]; then
+        REVIEW_FILE=".ci/review-comments.json"
+      fi
+      ./scripts/check-policy.sh "$REVIEW_FILE" "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+post_mr_comments:
+  stage: comment
+  image: python:3.12-slim
+  allow_failure: true  # 评论发布失败不掩盖前面的 verify/policy 真结果
+  script:
+    - |
+      if [ -f ".ci/review-comments.json" ] && [ -n "${GITLAB_TOKEN:-}" ]; then
+        python3 .agents/skills/ai-code-review/scripts/post_review_comments.py \
+          --platform gitlab \
+          --input .ci/review-comments.json
+      else
+        echo "No .ci/review-comments.json or GITLAB_TOKEN unset; skipping inline comment post."
+      fi
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'

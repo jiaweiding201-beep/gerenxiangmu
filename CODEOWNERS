@@ -1,0 +1,56 @@
+# ==============================================================================
+# 香香小厨房 — CODEOWNERS 模块负责人映射（GitHub / GitLab 通用模板）
+# 使用说明：
+# 1. 请在初始化 Git 仓库并接入 GitHub / GitLab 后，将下方 @placeholder 替换为真实团队账号或群组名。
+# 2. GitHub: Settings -> Branches -> Branch protection rules -> Require review from Code Owners
+# 3. GitLab: Settings -> Merge requests -> Merge request approvals -> Require approval from code owners
+# 原则：AI 可以写代码和做初审评论，但绝不能代替下列模块 Owner 审批合并（Human-in-the-Loop）。
+# ==============================================================================
+
+# 默认兜底（未命中具体规则的文件由项目负责人评审）
+*                                      @tech-lead
+
+# 安全鉴权、网关中间件、配置密钥与校验核心（高危安全域，建议设为必须 2 人或安全负责人审批）
+/internal/middleware/                  @owner-security @tech-lead
+/internal/pkg/jwt.go                   @owner-security @tech-lead
+/internal/pkg/password.go              @owner-security @tech-lead
+/internal/pkg/validator.go             @owner-security @tech-lead
+/internal/usecase/auth_usecase.go      @owner-security @tech-lead
+/internal/controller/upload_controller.go @owner-security
+/internal/config/                      @owner-security @owner-infra
+
+# 订单交易、菜品业务、仓储与数据库 Schema（核心业务不变量域）
+/internal/entity/                      @owner-backend @tech-lead
+/internal/dto/                         @owner-backend
+/internal/repository/                  @owner-backend
+/internal/usecase/order_usecase.go     @owner-backend @tech-lead
+/internal/usecase/dish_usecase.go      @owner-backend
+/internal/controller/order_controller.go @owner-backend
+/internal/controller/dish_controller.go  @owner-backend
+/internal/constant/                    @owner-backend
+/internal/provider/                    @owner-backend @owner-infra
+
+# AI 多模态视觉引擎与成本配额域
+/internal/ai/                          @owner-ai @owner-security
+/internal/usecase/ai_usecase.go        @owner-ai @owner-security
+/internal/controller/ai_controller.go  @owner-ai
+
+# 前端 Apple HIG 界面与 CSP 合规域
+/web/                                  @owner-frontend @owner-security
+
+# 生产容器、部署与启动入口（基础设施域）
+/cmd/                                  @owner-infra @tech-lead
+/internal/server/                      @owner-infra @owner-backend
+/Dockerfile                            @owner-infra @owner-security
+/docker-compose*.yml                   @owner-infra @owner-security
+/config*.yaml                          @owner-infra @owner-security
+
+# Harness 规则、知识库、评审技能与 CI 门禁（治理红线域：禁止 AI 静默自改规则）
+/AGENTS.md                             @tech-lead @owner-security
+/CODEOWNERS                            @tech-lead @owner-security
+/.agents/                              @tech-lead @owner-security
+/.github/                              @tech-lead @owner-infra
+/.gitlab-ci.yml                        @tech-lead @owner-infra
+/scripts/                              @tech-lead @owner-infra
+/docs/kb/                              @tech-lead
+/docs/adr/                             @tech-lead

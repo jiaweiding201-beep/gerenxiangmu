@@ -1,0 +1,25 @@
+{
+  "context-compact-guard": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File hooks\\context-guard.ps1",
+        "timeout": 5
+      }
+    ]
+  },
+  "hitl-governance-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File hooks\\protect-governance.ps1",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

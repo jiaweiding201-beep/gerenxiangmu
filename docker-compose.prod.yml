@@ -1,52 +1,59 @@
-# 云服务器一键部署编排文件（专为 2核2G 内存优化，不占旧项目 80/8500 端口，不暴露数据库到公网）
+# ==============================================================================
+# V5 生产环境 Docker Compose 一键编排文件
+# 特点：MySQL/Redis 仅在内部网络互通（不暴露公网端口）、低内存调优、健康检查编排依赖、数据卷持久化
+# ==============================================================================
+
 services:
+  # ---------- 服务 1：MySQL 8.0 主数据库 ----------
   mysql:
-    image: mysql:8.0
-    container_name: kitchen-mysql
-    restart: unless-stopped
+    image: mysql:8.0                          # 使用官方 MySQL 8.0 稳定镜像
+    container_name: kitchen-mysql             # 指定固定容器名称，便于日志排查与运维管理
+    restart: unless-stopped                   # 除非手动停止，否则进程崩溃或宿主机重启后自动拉起
     environment:
-      MYSQL_ROOT_PASSWORD: Kitchen_Prod_2026
-      MYSQL_DATABASE: kitchen_db
-      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: Kitchen_Prod_2026  # 初始化 root 密码（上线前建议替换为强随机密码）
+      MYSQL_DATABASE: kitchen_db              # 容器首次初始化时自动创建业务库 kitchen_db
+      TZ: Asia/Shanghai                       # 统一数据库容器时区为东八区
     volumes:
-      - kitchen_mysql_data:/var/lib/mysql
-    command: >-
+      - kitchen_mysql_data:/var/lib/mysql     # 将数据库数据目录挂到命名卷，防止重建容器丢失数据
+    command: >-                               # 面向 2C2G/2C4G 轻量云服务器的低内存启动参数调优
       --character-set-server=utf8mb4
       --collation-server=utf8mb4_unicode_ci
       --innodb-buffer-pool-size=128M
       --performance-schema=OFF
-    healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
+    healthcheck:                              # V5 健康检查：供 app 服务的 depends_on 等待 MySQL 真正就绪后再启动
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"] # 用 $$ 转义防止 Compose 提前展开环境变量
+      interval: 5s                            # 每 5 秒探测一次
+      timeout: 5s                             # 单次探测超时 5 秒
+      retries: 20                             # 最多连续重试 20 次（约 100 秒，兼容首次初始化耗时）
 
+  # ---------- 服务 2：Redis 7 缓存与在线态/限流引擎 ----------
   redis:
-    image: redis:7-alpine
-    container_name: kitchen-redis
-    restart: unless-stopped
-    command: redis-server --maxmemory 64mb --maxmemory-policy allkeys-lru
+    image: redis:7-alpine                     # 使用轻量级 Redis 7 Alpine 镜像
+    container_name: kitchen-redis             # 指定固定容器名称
+    restart: unless-stopped                   # 异常自动重启
+    command: redis-server --maxmemory 64mb --maxmemory-policy allkeys-lru # 限制内存上限 64MB，写满时按 LRU 淘汰最久未用 Key，防止 OOM
     volumes:
-      - kitchen_redis_data:/data
+      - kitchen_redis_data:/data              # 持久化 Redis 快照数据到命名卷
 
+  # ---------- 服务 3：香香小厨房 Go 后端应用 ----------
   app:
     build:
-      context: /opt/kitchen
-      dockerfile: Dockerfile
-      network: host
-    container_name: kitchen-app
-    restart: unless-stopped
-    depends_on:
+      context: .                              # 以当前项目根目录作为构建上下文
+      dockerfile: Dockerfile                  # 使用根目录下的多阶段构建 Dockerfile
+    container_name: kitchen-app               # 指定固定容器名称
+    restart: unless-stopped                   # 异常自动重启
+    depends_on:                               # V5 编排启动顺序控制
       mysql:
-        condition: service_healthy
+        condition: service_healthy            # 必须等 MySQL 通过 healthcheck 后再启动 Go，避免建连失败崩溃循环
       redis:
-        condition: service_started
+        condition: service_started            # 等待 Redis 容器启动后再拉起 Go
     ports:
-      - "8080:8080"
+      - "8080:8080"                           # 仅对外暴露应用 8080 端口（MySQL 3306 与 Redis 6379 保持仅内网访问）
     volumes:
-      - /opt/kitchen/config.prod.yaml:/app/config.yaml:ro
-      - /opt/kitchen/uploads:/app/uploads
+      - ./config.prod.yaml:/app/config.yaml:ro # 以只读（ro）方式挂载生产配置覆盖镜像内默认配置，改配置无需重打镜像
+      - ./uploads:/app/uploads                # 将用户上传图片持久化到宿主机目录，容器升级不丢图
 
+# 声明由 Docker 托管的持久化命名数据卷
 volumes:
-  kitchen_mysql_data:
-  kitchen_redis_data:
+  kitchen_mysql_data:                         # MySQL 数据持久化卷
+  kitchen_redis_data:                         # Redis 数据持久化卷

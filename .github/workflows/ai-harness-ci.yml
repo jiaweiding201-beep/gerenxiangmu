@@ -1,0 +1,66 @@
+# ==============================================================================
+# GitHub Actions — AI Harness CI/CD 违规门禁 + PR 行级评论发布模板
+# 注意：本流水线只做确定性拦截与发布评论，严禁赋予 AI / Bot Approve 或 Merge 权限！
+# 配合 GitHub Branch Protection 开启：
+#   1. Require review from Code Owners（读取根目录 CODEOWNERS）
+#   2. Dismiss stale pull request approvals when new commits are pushed
+#   3. Require status checks to pass before merging（勾选 verify-and-policy）
+#   4. Require conversation resolution before merging
+# ==============================================================================
+
+name: AI Harness CI
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+  pull-requests: write  # 仅允许发表 COMMENT 级 Review，绝不授予 merge/admin 权限
+
+jobs:
+  verify-and-policy:
+    name: verify-and-policy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # 拉取完整历史以准确计算 git diff base
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Go vet & unit tests & build
+        run: |
+          go vet ./...
+          go test -race ./...
+          go build -o /tmp/kitchen-server ./cmd/api
+
+      - name: Check policy violations & governance changes
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
+        run: |
+          chmod +x scripts/check-policy.sh
+          REVIEW_FILE=""
+          if [ -f ".ci/review-comments.json" ]; then
+            REVIEW_FILE=".ci/review-comments.json"
+          fi
+          ./scripts/check-policy.sh "$REVIEW_FILE" "$BASE_REF"
+
+      - name: Post AI CR inline comments to PR (optional artifact)
+        if: github.event_name == 'pull_request' && hashFiles('.ci/review-comments.json') != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 .agents/skills/ai-code-review/scripts/post_review_comments.py \
+            --platform github \
+            --input .ci/review-comments.json

@@ -1,0 +1,40 @@
+# 香香小厨房配置文件模板（可安全提交到 Git）
+# 使用方式：复制本文件为 config.yaml，或通过环境变量 MYSQL_PASSWORD / REDIS_PASSWORD / JWT_SECRET / AI_API_KEY 注入真实值。
+server:
+  port: "8081"
+
+mysql:
+  host: "127.0.0.1"
+  port: "3307"
+  user: "root"
+  password: "CHANGE_ME_MYSQL_PASSWORD"
+  dbname: "kitchen_db"
+
+redis:
+  addr: "127.0.0.1:6379"
+  password: ""
+  db: 0
+
+auth:
+  jwt_secret: "CHANGE_ME_TO_A_LONG_RANDOM_SECRET"
+  expire_hours: 168
+  invite_code: "xiangxiang666"
+
+upload:
+  dir: "./uploads"
+  max_size_mb: 5
+
+security:
+  allowed_origins: []       # 留空时默认仅允许本机 localhost / 127.0.0.1 调试源
+  trusted_proxies: []       # 留空时不信任伪造的 X-Forwarded-For，前置 Nginx 时填 ["127.0.0.1"]
+  login_max_failures: 5     # V6：同一账号连续输错 5 次密码触发临时锁定
+  login_lock_minutes: 15    # V6：账号临时锁定时长（分钟）
+  auth_rate_per_min: 20     # V6：登录/注册接口单 IP 每分钟上限
+
+ai:
+  provider: "openai_compatible"                                   # 支持 openai_compatible（通义千问/豆包/GPT-4o）或 mock
+  base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"   # 兼容 OpenAI Vision 协议的端点
+  api_key: ""                                                     # 推荐用环境变量 AI_API_KEY 注入；留空自动走内置 Mock 演示模式
+  model: "qwen-vl-plus"                                           # 视觉模型名，如 qwen-vl-plus / gpt-4o-mini
+  timeout_seconds: 25                                             # 大模型调用超时（秒）
+  daily_quota: 20                                                 # V7：每名用户每日 AI 识菜上限（防刷爆账单）

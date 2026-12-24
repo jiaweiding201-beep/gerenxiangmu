@@ -1,306 +1,465 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <!-- 指定文档字符集与移动端视口，保障跨设备清晰排版 -->
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>香香小厨房 · 家庭点餐</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>香香小厨房 · Apple 极简与 AI 识菜版</title>
+  <!-- 引入 V8 Apple HIG 极简风样式表（零外部 CDN 依赖，完全符合 V6 严格 CSP 安全策略） -->
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- ==================== 1. 厨房点餐页 ==================== -->
-    <div id="page-kitchen" class="page active">
-      <!-- 顶部风景封面 -->
-      <div class="hero-banner">
-        <img src="/assets/banner.jpg" alt="厨房封面" class="hero-img" />
-        <div class="hero-topbar">
-          <button class="pill-btn dark" id="btn-open-add-dish" title="添加自己的菜品">
-            <span>＋ 添加私房菜</span>
-          </button>
-          <button class="pill-btn light" id="btn-top-user">
-            <span id="top-user-text">未登录 · 点此登录</span>
-          </button>
+  <!-- ==================== V8 顶部粘性毛玻璃导航栏 ==================== -->
+  <header class="top-navbar">
+    <div class="nav-inner">
+      <!-- 左侧品牌区：头像与极简字标 -->
+      <div class="brand" id="btn-brand-home" role="button" tabindex="0">
+        <img src="/assets/avatar.jpg" alt="香香小厨房" class="brand-avatar" data-fallback="/assets/dish_beef_rice.jpg" />
+        <div class="brand-text">
+          <span class="brand-title">香香小厨房</span>
+          <span class="brand-sub">Kitchen OS · V8</span>
         </div>
       </div>
 
-      <!-- 店铺信息卡片 -->
-      <div class="store-card">
-        <div class="store-header">
-          <img src="/assets/avatar.jpg" alt="小厨师头像" class="store-avatar" />
-          <div class="store-info">
-            <h1 class="store-title">香香小厨房 rise</h1>
-            <p class="store-desc">这是每天要吃什么的点餐小窝，吃好吃饱开心每一天 (๑•̀ㅂ•́)و✧</p>
-          </div>
+      <!-- 中间分段控制器（桌面端显示，类似 macOS / iOS Segmented Control） -->
+      <nav class="desktop-nav" aria-label="主导航">
+        <button class="seg-btn active" data-page="kitchen">厨房</button>
+        <button class="seg-btn" data-page="orders">订单</button>
+        <button class="seg-btn" data-page="discover">发现 &amp; 热榜</button>
+        <button class="seg-btn" data-page="me">我的</button>
+      </nav>
+
+      <!-- 右侧操作区：V7 AI 拍照添菜 + 用户登录胶囊 -->
+      <div class="nav-actions">
+        <button class="ai-pill-btn" id="btn-open-add-dish" title="上传菜品图，AI 自动识别菜名与配料">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+            <path d="M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3"></path>
+          </svg>
+          <span>AI 添菜</span>
+        </button>
+        <button class="user-pill-btn" id="btn-top-user">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21a8 8 0 0 0-16 0"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span id="top-user-text">登录</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 页面主体容器（响应式 1120px 居中画廊） ==================== -->
+  <main class="main-container">
+    <!-- ==================== 1. 厨房菜单页 ==================== -->
+    <section id="page-kitchen" class="page active">
+      <!-- 极简大标题 Hero + 搜索胶囊 + 随机挑菜入口 -->
+      <div class="kitchen-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">TODAY'S MENU · INTELLIGENT KITCHEN</p>
+          <h1 class="hero-title">每一道私房味，都值得被认真记录。</h1>
+          <p class="hero-desc">拍张照片自动识别菜名、配料与热量；基于 Go + MySQL + Redis 构筑的极简私房点餐空间。</p>
         </div>
 
-        <div class="sub-header">
-          <span class="sub-title">私房菜</span>
-          <div class="search-wrap" id="search-wrap">
-            <input type="text" id="search-input" placeholder="搜菜名，比如 咖喱 / 肥牛..." />
-            <button class="icon-btn" id="btn-search-toggle" aria-label="搜索菜品">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="7"></circle>
-                <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
-              </svg>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 左侧分类 + 右侧菜品列表 -->
-      <div class="menu-body">
-        <aside class="category-sidebar" id="category-sidebar">
-          <!-- JS 动态渲染分类 -->
-        </aside>
-        <main class="dish-list-container" id="dish-list-container">
-          <!-- JS 动态渲染菜品 -->
-        </main>
-      </div>
-
-      <!-- 悬浮随机点餐按钮 -->
-      <button class="random-fab" id="btn-random-dish" title="纠结吃什么？点我随机选！">
-        <span class="random-tag">随机点餐</span>
-        <span class="random-emoji">🦝</span>
-      </button>
-
-      <!-- 底部悬浮购物车栏 -->
-      <div class="cart-bar">
-        <div class="cart-left" id="btn-open-cart">
-          <div class="cart-icon-wrap">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#555" stroke-width="2">
-              <circle cx="9" cy="20" r="1.5"></circle>
-              <circle cx="18" cy="20" r="1.5"></circle>
-              <path d="M2 3h3l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6"></path>
+        <!-- 搜索与快捷操作条 -->
+        <div class="hero-controls">
+          <div class="search-pill">
+            <svg class="icon muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
             </svg>
-            <span class="cart-badge hidden" id="cart-badge">0</span>
+            <input type="text" id="search-input" placeholder="搜索菜名，例如 咖喱、肥牛、番茄..." autocomplete="off" />
+            <button class="icon-clear hidden" id="btn-search-clear" aria-label="清空搜索">×</button>
           </div>
-          <div class="cart-price-info">
-            <span class="cart-total" id="cart-total">未选购菜品</span>
-          </div>
-        </div>
-        <button class="checkout-btn disabled" id="btn-checkout">下单</button>
-      </div>
-    </div>
-
-    <!-- ==================== 2. 订单页 ==================== -->
-    <div id="page-orders" class="page">
-      <div class="simple-header">
-        <h2>今日点餐记录</h2>
-        <span class="v-tag">V1 本地记录 · V2 将接入数据库</span>
-      </div>
-      <div class="page-scroll" id="orders-container">
-        <!-- JS 动态渲染订单 -->
-      </div>
-    </div>
-
-    <!-- ==================== 3. 冰箱页 (V2 预留) ==================== -->
-    <div id="page-fridge" class="page">
-      <div class="simple-header">
-        <h2>我的小冰箱</h2>
-        <span class="v-tag">V2 迭代规划</span>
-      </div>
-      <div class="coming-soon">
-        <div class="coming-icon">🧊</div>
-        <h3>冰箱食材管理即将上线</h3>
-        <p>在下一轮迭代中，你可以用 Go + MySQL 记录家里冰箱剩余的食材，自动推荐能做的菜！</p>
-      </div>
-    </div>
-
-    <!-- ==================== 4. 发现页 ==================== -->
-    <div id="page-discover" class="page">
-      <div class="simple-header">
-        <h2>今天吃什么？</h2>
-        <span class="v-tag">灵感转盘</span>
-      </div>
-      <div class="discover-box">
-        <div class="discover-card" id="discover-result">
-          <div class="discover-emoji">🍽️</div>
-          <h3>点击下方按钮</h3>
-          <p>帮你从厨房菜谱里随机挑一道美味</p>
-        </div>
-        <button class="primary-btn full" id="btn-discover-roll">🎲 帮我随机挑一道菜</button>
-      </div>
-    </div>
-
-    <!-- ==================== 5. 我的页面 ==================== -->
-    <div id="page-me" class="page">
-      <div class="me-header">
-        <img src="/assets/avatar.jpg" alt="头像" class="me-avatar" />
-        <div class="me-user-meta">
-          <h2 id="me-nickname">游客小食客</h2>
-          <p id="me-username">登录后可以添加和管理自己的私房菜</p>
+          <button class="ghost-pill-btn" id="btn-random-dish" title="纠结吃什么？帮你挑一道">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 3 21 3 21 8"></polyline>
+              <line x1="4" y1="20" x2="21" y2="3"></line>
+              <polyline points="21 16 21 21 16 21"></polyline>
+              <line x1="15" y1="15" x2="21" y2="21"></line>
+              <line x1="4" y1="4" x2="9" y2="9"></line>
+            </svg>
+            <span>随机吃什么</span>
+          </button>
         </div>
       </div>
 
-      <div class="me-section">
-        <div class="me-card">
-          <div class="me-row" id="me-btn-auth">
-            <span>🔐 登录 / 注册账号</span>
-            <span class="arrow">›</span>
+      <!-- 横向分类胶囊切换栏（Pill Tabs，点击按分类筛选展示） -->
+      <div class="category-bar" id="category-bar" role="tablist" aria-label="菜品分类"></div>
+
+      <!-- 响应式菜品画廊网格（桌面 3 列 / 平板 2 列 / 移动 1 列） -->
+      <div class="dish-grid" id="dish-list-container"></div>
+    </section>
+
+    <!-- ==================== 2. 订单页（V2 事务落库 + V6 乐观锁状态机） ==================== -->
+    <section id="page-orders" class="page">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">ORDER HISTORY</p>
+          <h2 class="section-title">我的订单</h2>
+        </div>
+        <span class="meta-badge">MySQL 事务 · 乐观锁流转</span>
+      </div>
+      <div class="orders-grid" id="orders-container"></div>
+    </section>
+
+    <!-- ==================== 3. 发现与热榜页（V7 冰箱食材配菜 + V3 ZSet 热榜） ==================== -->
+    <section id="page-discover" class="page">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">DISCOVER &amp; RANKING</p>
+          <h2 class="section-title">发现与热榜</h2>
+        </div>
+        <span class="meta-badge">V7 食材反查 · V3 Redis 热榜</span>
+      </div>
+
+      <div class="discover-layout">
+        <!-- 左侧：V7 按冰箱食材反查菜谱 + 随机灵感 -->
+        <div class="discover-col">
+          <div class="surface-card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">冰箱里有什么？</h3>
+                <p class="card-sub">输入现有食材（逗号或空格分隔），立即从菜谱配料库匹配可做佳肴</p>
+              </div>
+              <span class="ai-tag">V7 配料匹配</span>
+            </div>
+            <div class="fridge-search-row">
+              <input type="text" id="fridge-input" class="apple-input" placeholder="例如：肥牛, 鸡蛋, 土豆" />
+              <button class="primary-pill-btn" id="btn-fridge-match">匹配菜谱</button>
+            </div>
+            <!-- 快捷常用食材 Chips，一键填入 -->
+            <div class="quick-chips" id="quick-ingredient-chips">
+              <button type="button" class="chip-btn" data-ing="肥牛">肥牛</button>
+              <button type="button" class="chip-btn" data-ing="鸡蛋">鸡蛋</button>
+              <button type="button" class="chip-btn" data-ing="番茄">番茄</button>
+              <button type="button" class="chip-btn" data-ing="土豆">土豆</button>
+              <button type="button" class="chip-btn" data-ing="洋葱">洋葱</button>
+              <button type="button" class="chip-btn" data-ing="包菜">包菜</button>
+            </div>
+            <div id="fridge-result" class="fridge-result"></div>
           </div>
-          <div class="me-row" id="me-btn-add">
-            <span>🍳 添加一道新菜品</span>
-            <span class="arrow">›</span>
-          </div>
-          <div class="me-row hidden" id="me-btn-logout">
-            <span class="danger-text">🚪 退出当前登录</span>
-            <span class="arrow">›</span>
+
+          <div class="surface-card center-card">
+            <div class="discover-result-box" id="discover-result">
+              <div class="empty-icon-circle">
+                <svg class="icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+                </svg>
+              </div>
+              <h3>今天吃什么？</h3>
+              <p class="card-sub">交给一点点好运，从菜单里随机挑选一道心仪美味</p>
+            </div>
+            <button class="secondary-pill-btn" id="btn-discover-roll">帮我随机挑一道</button>
           </div>
         </div>
 
-        <div class="me-card">
-          <div class="me-row static">
-            <span>📡 后端服务状态</span>
+        <!-- 右侧：V3 Redis ZSet 人气排行榜 -->
+        <div class="discover-col">
+          <div class="surface-card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">人气菜品排行榜</h3>
+                <p class="card-sub">基于 Redis ZSet 实时点赞热度排行（隐私隔离保护）</p>
+              </div>
+              <button class="text-link-btn" id="btn-refresh-rank">刷新</button>
+            </div>
+            <div id="ranking-container" class="ranking-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 我的页面（Apple 设置分组风格） ==================== -->
+    <section id="page-me" class="page">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">ACCOUNT &amp; SYSTEM</p>
+          <h2 class="section-title">我的厨房空间</h2>
+        </div>
+      </div>
+
+      <div class="me-layout">
+        <!-- 个人资料卡片 -->
+        <div class="surface-card profile-card">
+          <img src="/assets/avatar.jpg" alt="头像" class="profile-avatar" data-fallback="/assets/dish_beef_rice.jpg" />
+          <div class="profile-meta">
+            <h3 id="me-nickname">游客小食客</h3>
+            <p id="me-username">登录后解锁 AI 拍照识菜、私房菜管理、点赞与下单</p>
+          </div>
+          <button class="primary-pill-btn" id="me-btn-auth">登录 / 注册</button>
+        </div>
+
+        <!-- 功能快捷列表 -->
+        <div class="settings-group">
+          <div class="settings-row clickable" id="me-btn-add">
+            <span>AI 拍照添加一道私房菜</span>
+            <span class="chevron">›</span>
+          </div>
+          <div class="settings-row clickable hidden" id="me-btn-logout">
+            <span class="danger-text">退出当前登录（清除 Redis 在线态）</span>
+            <span class="chevron">›</span>
+          </div>
+        </div>
+
+        <!-- 系统运行与安全状态面板 -->
+        <div class="settings-group">
+          <div class="settings-row">
+            <span>后端服务状态</span>
             <span class="status-pill" id="health-status">检测中...</span>
           </div>
-          <div class="me-row static">
-            <span>🍜 当前菜单菜品数</span>
-            <span id="me-dish-count">0 道</span>
+          <div class="settings-row">
+            <span>V7 AI 视觉识菜引擎</span>
+            <span class="meta-badge" id="ai-engine-status">检测中...</span>
+          </div>
+          <div class="settings-row">
+            <span>当前可见菜品数</span>
+            <span class="mono-val" id="me-dish-count">0 道</span>
+          </div>
+          <div class="settings-row">
+            <span>V6 安全防护状态</span>
+            <span class="meta-badge ok">CSP · MagicBytes · Lua 原子 · 防爆破锁定</span>
+          </div>
+          <div class="settings-row">
+            <span>当前版本</span>
+            <span class="meta-badge">V1–V8 全栈完整版</span>
           </div>
         </div>
       </div>
-    </div>
+    </section>
+  </main>
 
-    <!-- ==================== 底部导航栏 ==================== -->
-    <nav class="bottom-nav">
-      <button class="nav-item active" data-page="kitchen">
-        <span class="nav-icon">👨‍🍳</span>
-        <span>厨房</span>
-      </button>
-      <button class="nav-item" data-page="orders">
-        <span class="nav-icon">📋</span>
-        <span>订单</span>
-      </button>
-      <button class="nav-item" data-page="fridge">
-        <span class="nav-icon">🧊</span>
-        <span>冰箱</span>
-      </button>
-      <button class="nav-item" data-page="discover">
-        <span class="nav-icon">🧭</span>
-        <span>发现</span>
-      </button>
-      <button class="nav-item" data-page="me">
-        <span class="nav-icon">😊</span>
-        <span>我的</span>
-      </button>
-    </nav>
+  <!-- ==================== 悬浮毛玻璃购物车胶囊（有选中菜品或随时可点） ==================== -->
+  <div class="floating-cart" id="floating-cart">
+    <div class="cart-summary" id="btn-open-cart" role="button" tabindex="0">
+      <div class="cart-icon-wrap">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <path d="M16 10a4 4 0 0 1-8 0"></path>
+        </svg>
+        <span class="cart-badge hidden" id="cart-badge">0</span>
+      </div>
+      <span class="cart-total" id="cart-total">未选购菜品</span>
+    </div>
+    <button class="checkout-pill-btn disabled" id="btn-checkout">立即下单</button>
   </div>
+
+  <!-- ==================== 移动端底部毛玻璃 Tab Bar ==================== -->
+  <nav class="mobile-tabbar" aria-label="移动端导航">
+    <button class="tab-item active" data-page="kitchen">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path>
+        <path d="M7 2v20"></path>
+        <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path>
+      </svg>
+      <span>厨房</span>
+    </button>
+    <button class="tab-item" data-page="orders">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+        <line x1="8" y1="13" x2="16" y2="13"></line>
+        <line x1="8" y1="17" x2="13" y2="17"></line>
+      </svg>
+      <span>订单</span>
+    </button>
+    <button class="tab-item" data-page="discover">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+      </svg>
+      <span>发现</span>
+    </button>
+    <button class="tab-item" data-page="me">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 21a8 8 0 0 0-16 0"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>
+      <span>我的</span>
+    </button>
+  </nav>
 
   <!-- ==================== 弹窗 1：登录 / 注册 ==================== -->
   <div class="modal-mask hidden" id="modal-auth">
-    <div class="modal-card">
+    <div class="modal-sheet sm">
       <div class="modal-head">
-        <div class="auth-tabs">
-          <button class="auth-tab active" data-mode="login">登录</button>
-          <button class="auth-tab" data-mode="register">注册</button>
+        <div class="auth-segmented">
+          <button type="button" class="auth-tab active" data-mode="login">登录</button>
+          <button type="button" class="auth-tab" data-mode="register">注册</button>
         </div>
-        <button class="close-btn" data-close="modal-auth">×</button>
+        <button type="button" class="close-circle" data-close="modal-auth" aria-label="关闭">×</button>
       </div>
 
       <form id="auth-form" class="modal-form">
         <div class="form-group">
-          <label>用户名</label>
-          <input type="text" id="auth-username" placeholder="请输入用户名（3-20位）" required />
+          <label for="auth-username">用户名</label>
+          <input type="text" id="auth-username" class="apple-input" placeholder="3–20 位字符" required />
         </div>
-
         <div class="form-group register-only hidden">
-          <label>昵称</label>
-          <input type="text" id="auth-nickname" placeholder="比如：大厨小明" />
+          <label for="auth-nickname">展示昵称</label>
+          <input type="text" id="auth-nickname" class="apple-input" placeholder="例如：主厨小明" />
         </div>
-
         <div class="form-group">
-          <label>密码</label>
-          <input type="password" id="auth-password" placeholder="请输入密码（至少6位）" required />
+          <label for="auth-password">密码</label>
+          <input type="password" id="auth-password" class="apple-input" placeholder="至少 6 位字符" required />
         </div>
-
         <div class="form-group register-only hidden">
-          <label>注册邀请码（鉴权）</label>
-          <input type="text" id="auth-invite" placeholder="默认邀请码：xiangxiang666" />
-          <small class="form-hint">在 config.yaml 的 invite_code 中可修改</small>
+          <label for="auth-invite">邀请码</label>
+          <input type="text" id="auth-invite" class="apple-input" placeholder="默认：xiangxiang666" />
+          <small class="form-hint">可在 config.yaml 中自定义，V6 已启用防爆破限流</small>
         </div>
-
-        <button type="submit" class="primary-btn full" id="auth-submit-btn">立即登录</button>
+        <button type="submit" class="primary-pill-btn full" id="auth-submit-btn">立即登录</button>
       </form>
     </div>
   </div>
 
-  <!-- ==================== 弹窗 2：添加私房菜 ==================== -->
+  <!-- ==================== 弹窗 2：添加 / 编辑私房菜（核心集成 V7 AI 拍照识菜与配料编辑） ==================== -->
   <div class="modal-mask hidden" id="modal-add-dish">
-    <div class="modal-card">
+    <div class="modal-sheet md">
       <div class="modal-head">
-        <h3>添加我的私房菜</h3>
-        <button class="close-btn" data-close="modal-add-dish">×</button>
+        <div>
+          <h3 id="dish-modal-title">添加私房菜</h3>
+          <p class="modal-sub">选图后自动触发 AI 识别菜名、分类、配料与热量，也可手动微调</p>
+        </div>
+        <button type="button" class="close-circle" data-close="modal-add-dish" aria-label="关闭">×</button>
       </div>
 
       <form id="add-dish-form" class="modal-form">
+        <input type="hidden" id="dish-edit-id" value="" />
+        <input type="hidden" id="dish-ai-recognized" value="false" />
+
+        <!-- 图片上传与 V7 AI 智能识别区（带 Apple Intelligence 流动光晕动画） -->
         <div class="form-group">
-          <label>菜品图片</label>
-          <div class="upload-box" id="upload-box">
-            <input type="file" id="dish-file" accept="image/*" hidden />
-            <img id="dish-preview" class="upload-preview hidden" alt="预览图" />
+          <div class="label-row">
+            <label>菜品照片</label>
+            <label class="toggle-inline">
+              <input type="checkbox" id="toggle-auto-ai" checked />
+              <span>上传后自动 AI 识别菜名与配料</span>
+            </label>
+          </div>
+
+          <div class="upload-zone" id="upload-box">
+            <input type="file" id="dish-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+            <img id="dish-preview" class="upload-preview hidden" alt="菜品预览图" />
+            <!-- AI 识别中覆盖层：Apple Intelligence 柔和渐变光晕 + 扫描提示 -->
+            <div id="ai-scan-overlay" class="ai-scan-overlay hidden">
+              <div class="ai-pulse-ring"></div>
+              <span class="ai-scan-text">AI 正在分析菜名、主要配料与热量...</span>
+            </div>
             <div id="upload-placeholder" class="upload-placeholder">
-              <span>📷 点击选择本地图片上传</span>
-              <small>支持 JPG / PNG / WebP</small>
+              <svg class="icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              <span>点击选择或拖拽菜品图片</span>
+              <small>支持 JPG / PNG / WebP / GIF（≤ 5MB，V6 真实文件头校验）</small>
             </div>
           </div>
-          <input type="text" id="dish-image-url" placeholder="上传后自动填充，也可直接粘贴图片链接" />
+
+          <!-- AI 识别结果元信息提示条（展示引擎名、缓存命中、剩余日配额） -->
+          <div id="ai-meta-banner" class="ai-meta-banner hidden"></div>
+          <input type="text" id="dish-image-url" class="apple-input sm-gap" placeholder="图片地址（上传后自动填入，或输入安全 HTTPS 链接）" />
         </div>
 
-        <div class="form-group">
-          <label>菜品名字</label>
-          <input type="text" id="dish-name" placeholder="例如：可乐鸡翅 / 照烧鸡腿饭" required />
-        </div>
-
-        <div class="form-row">
+        <!-- 基础信息两列布局 -->
+        <div class="form-row-2">
           <div class="form-group">
-            <label>价格 (元)</label>
-            <input type="number" id="dish-price" step="0.01" min="0" placeholder="38.00" required />
+            <label for="dish-name">菜品名称</label>
+            <input type="text" id="dish-name" class="apple-input" placeholder="例如：照烧肥牛温泉蛋饭" required />
           </div>
           <div class="form-group">
-            <label>所属分类</label>
-            <select id="dish-category">
+            <label for="dish-category">所属分类</label>
+            <select id="dish-category" class="apple-input">
               <option value="主食套餐饭">主食套餐饭</option>
               <option value="鲜蔬">鲜蔬</option>
               <option value="小食">小食</option>
-              <option value="水果 & 酸奶">水果 & 酸奶</option>
-              <option value="主食 & 粗粮">主食 & 粗粮</option>
+              <option value="水果 &amp; 酸奶">水果 &amp; 酸奶</option>
+              <option value="主食 &amp; 粗粮">主食 &amp; 粗粮</option>
             </select>
           </div>
         </div>
 
-        <button type="submit" class="primary-btn full" id="add-dish-submit">保存到菜单</button>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="dish-price">定价（元）</label>
+            <input type="number" id="dish-price" class="apple-input" step="0.01" min="0" placeholder="38.00" required />
+          </div>
+          <div class="form-group">
+            <label for="dish-calories">估算热量（kcal）</label>
+            <input type="number" id="dish-calories" class="apple-input" step="1" min="0" max="9999" placeholder="例如：520" />
+          </div>
+        </div>
+
+        <!-- V7 一句话简介 -->
+        <div class="form-group">
+          <label for="dish-desc">风味简介</label>
+          <input type="text" id="dish-desc" class="apple-input" maxlength="255" placeholder="一句话记录味道亮点或做法要点" />
+        </div>
+
+        <!-- V7 结构化配料表可视化编辑器（食材名 + 用量，支持 AI 回填与手动增删） -->
+        <div class="form-group">
+          <div class="label-row">
+            <label>主要配料清单</label>
+            <span class="form-hint">保存后可用于「冰箱食材反查菜谱」</span>
+          </div>
+          <div class="ingredient-chips-editor" id="ingredient-chips-editor"></div>
+          <div class="ingredient-add-row">
+            <input type="text" id="ing-name-input" class="apple-input" placeholder="食材名，如 肥牛卷" />
+            <input type="text" id="ing-amount-input" class="apple-input" placeholder="用量，如 150g" />
+            <button type="button" class="secondary-pill-btn" id="btn-add-ingredient">添加</button>
+          </div>
+        </div>
+
+        <!-- V7 口味/营养标签 -->
+        <div class="form-group">
+          <label for="dish-tags">口味 / 营养标签（逗号分隔）</label>
+          <input type="text" id="dish-tags" class="apple-input" placeholder="例如：少油轻卡, 高蛋白, 下饭" />
+        </div>
+
+        <button type="submit" class="primary-pill-btn full" id="add-dish-submit">保存到我的菜单</button>
       </form>
     </div>
   </div>
 
-  <!-- ==================== 弹窗 3：购物车详情抽屉 ==================== -->
+  <!-- ==================== 弹窗 3：V8 菜品详情毛玻璃 Sheet（查看完整配料与热量） ==================== -->
+  <div class="modal-mask hidden" id="modal-dish-detail">
+    <div class="modal-sheet md detail-sheet">
+      <button type="button" class="close-circle float-right" data-close="modal-dish-detail" aria-label="关闭">×</button>
+      <div id="dish-detail-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 4：购物车抽屉 ==================== -->
   <div class="modal-mask bottom hidden" id="modal-cart">
-    <div class="drawer-card">
+    <div class="modal-sheet drawer">
       <div class="modal-head">
         <h3>已选菜品</h3>
-        <button class="text-btn" id="btn-clear-cart">清空</button>
+        <button type="button" class="text-link-btn" id="btn-clear-cart">清空购物车</button>
       </div>
       <div class="cart-items" id="cart-items-list"></div>
     </div>
   </div>
 
-  <!-- ==================== 弹窗 4：随机点餐结果 ==================== -->
+  <!-- ==================== 弹窗 5：随机点餐结果 ==================== -->
   <div class="modal-mask hidden" id="modal-random">
-    <div class="modal-card center">
-      <button class="close-btn float-close" data-close="modal-random">×</button>
-      <div class="random-modal-title">✨ 今天就吃这道吧！</div>
-      <img id="random-img" class="random-dish-img" src="" alt="随机菜品" />
-      <h3 id="random-name" class="random-dish-name"></h3>
+    <div class="modal-sheet sm center-sheet">
+      <button type="button" class="close-circle float-right" data-close="modal-random" aria-label="关闭">×</button>
+      <p class="eyebrow">CHEF'S PICK</p>
+      <h3 class="random-title">今天就吃这道</h3>
+      <img id="random-img" class="random-dish-img" src="" alt="随机菜品" data-fallback="/assets/dish_beef_rice.jpg" />
+      <h4 id="random-name" class="random-dish-name"></h4>
+      <p id="random-desc" class="card-sub"></p>
       <div id="random-price" class="random-dish-price"></div>
       <div class="modal-actions">
-        <button class="secondary-btn" id="btn-random-again">换一道</button>
-        <button class="primary-btn" id="btn-random-add">加入购物车</button>
+        <button type="button" class="secondary-pill-btn" id="btn-random-again">换一道</button>
+        <button type="button" class="primary-pill-btn" id="btn-random-add">加入购物车</button>
       </div>
     </div>
   </div>
 
-  <!-- 全局轻提示 -->
-  <div class="toast hidden" id="toast"></div>
+  <!-- 顶部极简毛玻璃 Toast 提示 -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <script src="/js/app.js"></script>
 </body>
